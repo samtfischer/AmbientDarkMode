@@ -3,7 +3,12 @@
 <plist version="1.0">
 <dict>
 	<key>files</key>
-	<dict/>
+	<dict>
+		<key>Resources/AppIcon.icns</key>
+		<data>
+		Z2FMABTNIZGWGLwiIpCLN9jv1ts=
+		</data>
+	</dict>
 	<key>files2</key>
 	<dict>
 		<key>Frameworks/Sparkle.framework</key>
@@ -14,6 +19,13 @@
 			</data>
 			<key>requirement</key>
 			<string>cdhash H"2bc2a1bf38025868256ca8e7ca8c89c6a6f3cd32" or cdhash H"9a27d0773b67d5d26184ddab5816b6324349b935"</string>
+		</dict>
+		<key>Resources/AppIcon.icns</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			khypGD9HWxzZaS/tfRDrUnwq3oMEg3TO9gIbuzIBb2g=
+			</data>
 		</dict>
 	</dict>
 	<key>rules</key>
