@@ -5,7 +5,17 @@
 	<key>files</key>
 	<dict/>
 	<key>files2</key>
-	<dict/>
+	<dict>
+		<key>Frameworks/Sparkle.framework</key>
+		<dict>
+			<key>cdhash</key>
+			<data>
+			K8KhvzgCWGglbKjnyoyJxqbzzTI=
+			</data>
+			<key>requirement</key>
+			<string>cdhash H"2bc2a1bf38025868256ca8e7ca8c89c6a6f3cd32" or cdhash H"9a27d0773b67d5d26184ddab5816b6324349b935"</string>
+		</dict>
+	</dict>
 	<key>rules</key>
 	<dict>
 		<key>^Resources/</key>

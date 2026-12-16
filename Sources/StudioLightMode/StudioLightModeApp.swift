@@ -127,8 +127,14 @@ struct ContentView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                Button("Quit") {
-                    NSApplication.shared.terminate(nil)
+                HStack(spacing: 8) {
+                    Button("Check for Updates…") {
+                        AppDelegate.checkForUpdates()
+                    }
+
+                    Button("Quit") {
+                        NSApplication.shared.terminate(nil)
+                    }
                 }
             }
             .padding(16)
