@@ -1,0 +1,170 @@
+import AppKit
+import Combine
+import SwiftUI
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowDelegate {
+    static var sharedModel: AppModel?
+    private static let panelSize = NSSize(width: 390, height: 540)
+
+    private var statusItem: NSStatusItem?
+    private var popover: NSPopover?
+    private var detachedWindow: NSWindow?
+    private var cancellables = Set<AnyCancellable>()
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.accessory)
+
+        guard let model = Self.sharedModel else {
+            return
+        }
+
+        let popover = NSPopover()
+        popover.behavior = .transient
+        popover.animates = true
+        popover.delegate = self
+
+        let hostingController = NSHostingController(rootView: ContentView(model: model))
+        hostingController.title = "Ambient Dark Mode"
+        popover.contentViewController = hostingController
+        popover.contentSize = Self.panelSize
+
+        self.popover = popover
+        updateStatusItemVisibility(hidden: model.hideMenuBarIcon, model: model)
+
+        Publishers.CombineLatest(model.$currentLevel, model.$darkThreshold)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] currentLevel, darkThreshold in
+                guard let button = self?.statusItem?.button else { return }
+                button.image = self?.makeStatusImage(currentLevel: currentLevel, darkThreshold: darkThreshold)
+                button.image?.isTemplate = true
+            }
+            .store(in: &cancellables)
+
+        model.$hideMenuBarIcon
+            .dropFirst()
+            .removeDuplicates()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] hidden in
+                guard let self, let model = Self.sharedModel else { return }
+                self.updateStatusItemVisibility(hidden: hidden, model: model)
+                if hidden {
+                    self.showStandaloneWindow()
+                }
+            }
+            .store(in: &cancellables)
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if Self.sharedModel?.hideMenuBarIcon == true {
+            showStandaloneWindow()
+            return true
+        }
+
+        return false
+    }
+
+    func popoverShouldDetach(_ popover: NSPopover) -> Bool {
+        true
+    }
+
+    func detachableWindow(for popover: NSPopover) -> NSWindow? {
+        guard let model = Self.sharedModel else {
+            return nil
+        }
+
+        if let detachedWindow {
+            return detachedWindow
+        }
+
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: Self.panelSize),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = "Ambient Dark Mode"
+        window.isReleasedWhenClosed = false
+        window.setContentSize(Self.panelSize)
+        window.minSize = Self.panelSize
+        window.delegate = self
+        window.level = .floating
+        window.collectionBehavior = [.moveToActiveSpace]
+        window.contentViewController = NSHostingController(rootView: ContentView(model: model))
+
+        detachedWindow = window
+        return window
+    }
+
+    func popoverDidDetach(_ popover: NSPopover) {
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow, window == detachedWindow else {
+            return
+        }
+
+        detachedWindow = nil
+    }
+
+    @objc
+    private func togglePopover(_ sender: AnyObject?) {
+        guard let popover, let button = statusItem?.button else {
+            return
+        }
+
+        if popover.isShown {
+            popover.performClose(sender)
+        } else {
+            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        }
+    }
+
+    private func makeStatusImage(currentLevel: Double?, darkThreshold: Double) -> NSImage? {
+        let systemName: String
+        if let currentLevel {
+            systemName = currentLevel <= darkThreshold ? "moon.stars.fill" : "sun.max.fill"
+        } else {
+            systemName = "circle.lefthalf.filled"
+        }
+
+        return NSImage(systemSymbolName: systemName, accessibilityDescription: "Ambient Dark Mode")
+    }
+
+    private func updateStatusItemVisibility(hidden: Bool, model: AppModel) {
+        if hidden {
+            if let statusItem {
+                NSStatusBar.system.removeStatusItem(statusItem)
+                self.statusItem = nil
+            }
+            return
+        }
+
+        if statusItem == nil {
+            let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+            if let button = statusItem.button {
+                button.action = #selector(togglePopover(_:))
+                button.target = self
+            }
+            self.statusItem = statusItem
+        }
+
+        statusItem?.button?.image = makeStatusImage(currentLevel: model.currentLevel, darkThreshold: model.darkThreshold)
+        statusItem?.button?.image?.isTemplate = true
+    }
+
+    private func showStandaloneWindow() {
+        if popover?.isShown == true {
+            popover?.close()
+        }
+
+        guard let popover else {
+            return
+        }
+
+        let window = detachableWindow(for: popover)
+        window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+}
