@@ -18,6 +18,7 @@ struct StudioLightModeApp: App {
 
 struct ContentView: View {
     @ObservedObject var model: AppModel
+    @State private var automaticallyUpdates = AppDelegate.automaticallyUpdates
 
     var body: some View {
         ScrollView {
@@ -126,6 +127,11 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
+
+                Toggle("Automatically check, download, and install updates", isOn: $automaticallyUpdates)
+                    .onChange(of: automaticallyUpdates) { newValue in
+                        AppDelegate.automaticallyUpdates = newValue
+                    }
 
                 HStack(spacing: 8) {
                     Button("Check for Updates…") {

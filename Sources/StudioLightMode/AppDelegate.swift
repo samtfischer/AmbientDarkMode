@@ -22,6 +22,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         (NSApp.delegate as? AppDelegate)?.updaterController.checkForUpdates(nil)
     }
 
+    static var automaticallyUpdates: Bool {
+        get {
+            guard let updater = (NSApp.delegate as? AppDelegate)?.updaterController.updater else {
+                return true
+            }
+            return updater.automaticallyChecksForUpdates && updater.automaticallyDownloadsUpdates
+        }
+        set {
+            guard let updater = (NSApp.delegate as? AppDelegate)?.updaterController.updater else {
+                return
+            }
+            updater.automaticallyChecksForUpdates = newValue
+            updater.automaticallyDownloadsUpdates = newValue
+        }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
 
