@@ -5,6 +5,7 @@ import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowDelegate {
+    static weak var shared: AppDelegate?
     static var sharedModel: AppModel?
     private static let panelSize = NSSize(width: 390, height: 540)
 
@@ -20,18 +21,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     static func checkForUpdates() {
         NSApp.activate(ignoringOtherApps: true)
-        (NSApp.delegate as? AppDelegate)?.updaterController.checkForUpdates(nil)
+        shared?.updaterController.checkForUpdates(nil)
     }
 
     static var automaticallyUpdates: Bool {
         get {
-            guard let updater = (NSApp.delegate as? AppDelegate)?.updaterController.updater else {
+            guard let updater = shared?.updaterController.updater else {
                 return true
             }
             return updater.automaticallyChecksForUpdates && updater.automaticallyDownloadsUpdates
         }
         set {
-            guard let updater = (NSApp.delegate as? AppDelegate)?.updaterController.updater else {
+            guard let updater = shared?.updaterController.updater else {
                 return
             }
             updater.automaticallyChecksForUpdates = newValue
@@ -40,6 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Self.shared = self
         NSApp.setActivationPolicy(.accessory)
         _ = updaterController
 
