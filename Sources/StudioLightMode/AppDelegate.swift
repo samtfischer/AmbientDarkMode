@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     )
 
     static func checkForUpdates() {
+        NSApp.activate(ignoringOtherApps: true)
         (NSApp.delegate as? AppDelegate)?.updaterController.checkForUpdates(nil)
     }
 
@@ -40,6 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        _ = updaterController
 
         guard let model = Self.sharedModel else {
             return
