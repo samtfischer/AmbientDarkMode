@@ -64,6 +64,8 @@ cat > "$CONTENTS_DIR/Info.plist" <<'PLIST'
     <string>Ambient Dark Mode needs to control System Events (and Mail if Apple Mail sync is selected) so it can switch macOS between Light and Dark appearance and trigger iOS sync.</string>
     <key>SUFeedURL</key>
     <string>https://raw.githubusercontent.com/samtfischer/AmbientDarkMode/main/appcast.xml</string>
+    <key>SUPublicEDKey</key>
+    <string>efjNrBLPW9fnEMeu+C3iRTqpKZIoUzBeYhEuneTvK3c=</string>
     <key>SUEnableAutomaticChecks</key>
     <true/>
 </dict>
