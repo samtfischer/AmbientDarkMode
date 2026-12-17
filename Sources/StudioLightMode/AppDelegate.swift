@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private var popover: NSPopover?
     private var detachedWindow: NSWindow?
     private var cancellables = Set<AnyCancellable>()
+    private var keyMonitor: Any?
     private lazy var updaterController = SPUStandardUpdaterController(
         startingUpdater: true,
         updaterDelegate: nil,
@@ -44,6 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         Self.shared = self
         NSApp.setActivationPolicy(.accessory)
         _ = updaterController
+        installUndoRedoKeyMonitor()
 
         guard let model = Self.sharedModel else {
             return
@@ -83,6 +85,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
                 }
             }
             .store(in: &cancellables)
+    }
+
+    private func installUndoRedoKeyMonitor() {
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            guard let key = event.charactersIgnoringModifiers?.lowercased() else {
+                return event
+            }
+
+            if flags == .command && key == "z" {
+                Self.sharedModel?.undo()
+                return nil
+            }
+
+            if (flags == .command && key == "y") || (flags == [.command, .shift] && key == "z") {
+                Self.sharedModel?.redo()
+                return nil
+            }
+
+            return event
+        }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

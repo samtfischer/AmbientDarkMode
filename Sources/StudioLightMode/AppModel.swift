@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import SwiftUI
 
@@ -116,6 +117,7 @@ final class AppModel: ObservableObject {
 
         lastAppliedMode = appearanceController.currentDarkMode()
         updateAppearanceDescription()
+        setupUndoTracking()
         restartTimer()
         pollSensor()
     }
@@ -309,6 +311,96 @@ final class AppModel: ObservableObject {
 
     private func persist(_ key: String, _ value: Any) {
         defaults.set(value, forKey: key)
+    }
+
+    private struct SettingsSnapshot: Equatable {
+        let monitoringEnabled: Bool
+        let hideMenuBarIcon: Bool
+        let darkThreshold: Double
+        let lightThreshold: Double
+        let dwellSeconds: Double
+        let pollInterval: Double
+        let iosEmailSyncEnabled: Bool
+        let iosEmailDeliveryMethod: EmailDeliveryMethod
+        let iosEmailFrom: String
+        let iosEmailTo: String
+        let iosSmtpHost: String
+        let iosSmtpPort: Int
+        let iosSmtpUsername: String
+        let iosSubjectPrefix: String
+    }
+
+    private let undoManager = UndoManager()
+    private var lastSnapshot: SettingsSnapshot?
+    private var isApplyingUndoRedo = false
+    private var undoCancellable: AnyCancellable?
+
+    func undo() {
+        undoManager.undo()
+    }
+
+    func redo() {
+        undoManager.redo()
+    }
+
+    private func currentSnapshot() -> SettingsSnapshot {
+        SettingsSnapshot(
+            monitoringEnabled: monitoringEnabled,
+            hideMenuBarIcon: hideMenuBarIcon,
+            darkThreshold: darkThreshold,
+            lightThreshold: lightThreshold,
+            dwellSeconds: dwellSeconds,
+            pollInterval: pollInterval,
+            iosEmailSyncEnabled: iosEmailSyncEnabled,
+            iosEmailDeliveryMethod: iosEmailDeliveryMethod,
+            iosEmailFrom: iosEmailFrom,
+            iosEmailTo: iosEmailTo,
+            iosSmtpHost: iosSmtpHost,
+            iosSmtpPort: iosSmtpPort,
+            iosSmtpUsername: iosSmtpUsername,
+            iosSubjectPrefix: iosSubjectPrefix
+        )
+    }
+
+    private func applySnapshot(_ snapshot: SettingsSnapshot) {
+        isApplyingUndoRedo = true
+        defer { isApplyingUndoRedo = false }
+
+        monitoringEnabled = snapshot.monitoringEnabled
+        hideMenuBarIcon = snapshot.hideMenuBarIcon
+        darkThreshold = snapshot.darkThreshold
+        lightThreshold = snapshot.lightThreshold
+        dwellSeconds = snapshot.dwellSeconds
+        pollInterval = snapshot.pollInterval
+        iosEmailSyncEnabled = snapshot.iosEmailSyncEnabled
+        iosEmailDeliveryMethod = snapshot.iosEmailDeliveryMethod
+        iosEmailFrom = snapshot.iosEmailFrom
+        iosEmailTo = snapshot.iosEmailTo
+        iosSmtpHost = snapshot.iosSmtpHost
+        iosSmtpPort = snapshot.iosSmtpPort
+        iosSmtpUsername = snapshot.iosSmtpUsername
+        iosSubjectPrefix = snapshot.iosSubjectPrefix
+        lastSnapshot = snapshot
+    }
+
+    private func registerUndo(from oldSnapshot: SettingsSnapshot, to newSnapshot: SettingsSnapshot) {
+        undoManager.registerUndo(withTarget: self) { target in
+            target.applySnapshot(oldSnapshot)
+            target.registerUndo(from: newSnapshot, to: oldSnapshot)
+        }
+    }
+
+    private func setupUndoTracking() {
+        lastSnapshot = currentSnapshot()
+        undoCancellable = objectWillChange
+            .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
+            .sink { [weak self] _ in
+                guard let self, !self.isApplyingUndoRedo else { return }
+                let updated = self.currentSnapshot()
+                guard let previous = self.lastSnapshot, updated != previous else { return }
+                self.registerUndo(from: previous, to: updated)
+                self.lastSnapshot = updated
+            }
     }
 
     private static func migrateThreshold(_ storedValue: Double?, fallback: Double) -> Double {
