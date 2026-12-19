@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import ServiceManagement
 import Sparkle
 import SwiftUI
 
@@ -23,6 +24,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     static func checkForUpdates() {
         NSApp.activate(ignoringOtherApps: true)
         shared?.updaterController.checkForUpdates(nil)
+    }
+
+    static var launchAtLogin: Bool {
+        SMAppService.mainApp.status == .enabled
+    }
+
+    static func setLaunchAtLogin(_ enabled: Bool) {
+        do {
+            if enabled {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+        } catch {
+            NSLog("Failed to update launch at login: \(error.localizedDescription)")
+        }
     }
 
     static var automaticallyUpdates: Bool {
@@ -144,6 +161,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         window.level = .floating
         window.collectionBehavior = [.moveToActiveSpace]
         window.contentViewController = NSHostingController(rootView: ContentView(model: model))
+        window.center()
 
         detachedWindow = window
         return window

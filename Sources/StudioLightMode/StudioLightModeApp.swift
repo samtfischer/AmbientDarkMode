@@ -19,12 +19,18 @@ struct StudioLightModeApp: App {
 struct ContentView: View {
     @ObservedObject var model: AppModel
     @State private var automaticallyUpdates = AppDelegate.automaticallyUpdates
+    @State private var launchAtLogin = AppDelegate.launchAtLogin
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Toggle("Enable monitoring", isOn: $model.monitoringEnabled)
                 Toggle("Hide menu bar icon", isOn: $model.hideMenuBarIcon)
+                Toggle("Launch at login", isOn: $launchAtLogin)
+                    .onChange(of: launchAtLogin) { newValue in
+                        AppDelegate.setLaunchAtLogin(newValue)
+                        launchAtLogin = AppDelegate.launchAtLogin
+                    }
 
                 Group {
                     infoRow(title: "Raw reading", value: model.currentRawDescription)
